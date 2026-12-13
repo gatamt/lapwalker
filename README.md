@@ -120,7 +120,7 @@ A training goes through two programs: the build, which runs once per task, and t
 3. The build draws the randomized worlds, stores the start states and exports the robot's shapes for the app.
 4. It compiles the Metal kernels and the trainer against the two headers, so every size of the model and the task is a constant in the compiled code.
 
-After any change to the model, `task.json` or the task's C file you build again. It takes a few seconds. A build writes only into its own folder, and it refuses to overwrite a folder whose trainer is running. To try a change while a training runs, build into another folder with `--out`, for example `python tools/build.py examples/walk/walk.json --out build/walk-test`.
+After any change to the model, `task.json` or the task's C file you build again. It takes a few seconds. A build replaces its folder only when everything compiled, so a failed build leaves the last good one as it was. It refuses to replace a folder whose trainer is running. To try a change while a training runs, build into another folder with `--out`, for example `python tools/build.py examples/walk/walk.json --out build/walk-test`.
 
 ### The training
 

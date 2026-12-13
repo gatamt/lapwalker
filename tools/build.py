@@ -139,12 +139,35 @@ def main() -> int:
     except TaskError as error:
         print(f"task: {error}")
         return 1
-    out = Path(args.out) if args.out else ROOT / "build" / task["name"]
-    if trainer_running(out):
-        print(f"build: the trainer of {out} is running. Build into another folder with --out, or stop it first")
+    final = Path(args.out) if args.out else ROOT / "build" / task["name"]
+    if trainer_running(final):
+        print(f"build: the trainer of {final} is running. Build into another folder with --out, or stop it first")
         return 1
-    out.mkdir(parents=True, exist_ok=True)
+    # the build goes into a folder next to the old one and replaces it only when everything worked,
+    # so a failed build leaves the last good one as it was
+    out = final.with_name(final.name + ".new")
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    done = False
+    try:
+        done = build(task, out, args.seed, not args.no_tests)
+    finally:
+        if not done:
+            shutil.rmtree(out, ignore_errors=True)
+    if not done:
+        return 1
+    old = final.with_name(final.name + ".old")
+    shutil.rmtree(old, ignore_errors=True)
+    if final.exists():
+        final.rename(old)
+    out.rename(final)
+    shutil.rmtree(old, ignore_errors=True)
+    print(f"built {final} in {time.time() - started:.0f} s")
+    return 0
 
+
+def build(task: dict, out: Path, seed: int, tests: bool) -> bool:
+    """Everything of one build, written into `out`. False after a problem it has printed."""
     notes: list[str] = []
     m = load_model(task["model"], notes)
     problems = model_problems(m)
@@ -152,13 +175,13 @@ def main() -> int:
         print(f"{task['model']}: {len(problems)} problem(s)")
         for line in problems:
             print("  " + line)
-        return 1
+        return False
     compiled = compile_model(m, int(task.get("max_contacts", 48)))
     try:
         tc = compile_task(task, compiled["layout"])
     except TaskError as error:
         print(f"task: {error}")
-        return 1
+        return False
     write(compiled, out)
     (out / "mjt_task_model.h").write_text(tc["header"])
     (out / "task_layout.json").write_text(json.dumps(tc["layout"], indent=1))
@@ -169,16 +192,14 @@ def main() -> int:
     randomize = task.get("randomize", {})
     count = int(randomize.get("worlds", 1)) if len(randomize) > ("worlds" in randomize) else 1
     for name, n, nominal in (("worlds", count, False), ("world_nominal", 1, True)):
-        params, values = draw_worlds(m, compiled, randomize, n, args.seed, nominal)
+        params, values = draw_worlds(m, compiled, randomize, n, seed, nominal)
         params.tofile(out / f"{name}.bin")
         values.tofile(out / ("robots.bin" if name == "worlds" else "robot_nominal.bin"))
     bank = start_states(task, compiled)
     bank.tofile(out / "bank.bin")
-    if (out / "viewer").exists():
-        shutil.rmtree(out / "viewer")
     viewer = export(m, out / "viewer")
 
-    compile_sources(out, tc["layout"]["nact"], not args.no_tests)
+    compile_sources(out, tc["layout"]["nact"], tests)
     s, lay = compiled["layout"]["sizes"], tc["layout"]
     print(f"model: {s['NBODY'] - 1} bodies, {s['NJ']} hinges, {s['NGEOM']} geoms, {s['NPAIR']} contact pairs, "
           f"up to {s['MAXCON']} contacts")
@@ -187,8 +208,7 @@ def main() -> int:
     print(f"task: {lay['nobs']} observations (+{lay['npriv']} for the critic), {lay['nact']} actions, "
           f"{len(lay['rewards'])} reward terms, {len(lay['metrics'])} metrics")
     print(f"worlds: {count}, start states: {len(bank)}, app: {viewer['mesh']['triangles']} triangles")
-    print(f"built {out} in {time.time() - started:.0f} s")
-    return 0
+    return True
 
 
 if __name__ == "__main__":
