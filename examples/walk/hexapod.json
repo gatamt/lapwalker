@@ -1,0 +1,13 @@
+{
+  "base": "walk.json",
+  "name": "walk-hexapod",
+  "model": "../robots/hexapod.xml",
+  "max_contacts": 64,
+  "params": {
+    "kp": 12.0,
+    "kd": 0.3,
+    "action_scale": 0.4,
+    "torque_limit": 2.0,
+    "speed_max": 0.4
+  }
+}

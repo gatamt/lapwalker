@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lapwalker</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.js"}}</script>
+</head>
+<body>
+<header id="head">
+  <div class="brand">Lapwalker</div>
+  <label class="run">Run <select id="run"></select></label>
+  <div class="facts">
+    <span id="live" class="live off"><i></i><b>-</b></span>
+    <span class="fact">Task <b id="task">-</b></span>
+    <span class="fact">Iteration <b id="iteration">-</b></span>
+    <span class="fact"><b id="robots">-</b> robots</span>
+    <span class="fact"><b id="sps">-</b> samples/s</span>
+  </div>
+  <nav>
+    <button id="btn-task" class="toggle" type="button" aria-pressed="false">Task</button>
+    <button id="btn-settings" class="toggle" type="button" aria-pressed="false">Settings</button>
+    <button id="btn-charts" class="toggle" type="button" aria-pressed="true">Charts</button>
+  </nav>
+</header>
+
+<main>
+  <aside id="task-panel" class="panel" hidden>
+    <h2>Task</h2>
+    <div id="task-body"></div>
+  </aside>
+  <aside id="settings-panel" class="panel" hidden>
+    <h2>Trainer settings</h2>
+    <div id="settings-body"></div>
+  </aside>
+
+  <section id="view">
+    <canvas id="gl"></canvas>
+    <div id="overlay">
+      <div id="replay">
+        <span class="badge">REPLAY</span>
+        <span id="replay-text">Waiting for the first iteration ...</span>
+        <span id="replay-range"></span>
+        <button id="pause" type="button">Pause</button>
+        <label>Speed <select id="speed">
+          <option value="0.25">0.25x</option><option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option><option value="2">2x</option>
+        </select></label>
+      </div>
+      <div id="follow" hidden><span id="follow-text"></span><button id="follow-stop" type="button">Stop following (Esc)</button></div>
+    </div>
+    <div id="message" hidden></div>
+    <div id="legend">
+      <div id="legend-items"></div>
+      <div id="legend-arrows"></div>
+      <div class="hint">Drag to turn, right drag to move, scroll to zoom. Click a robot to follow it. Space pauses.</div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <section id="status" hidden>
+      <h3>Status</h3>
+      <table>
+        <thead><tr><th>Goal</th><th>Target</th><th class="num">Now</th><th></th></tr></thead>
+        <tbody id="status-rows"></tbody>
+      </table>
+      <p class="note">Now is the mean of the newest 5 iterations.</p>
+    </section>
+    <div id="charts"></div>
+  </aside>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

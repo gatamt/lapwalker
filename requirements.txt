@@ -1,0 +1,6 @@
+# The build, the tests and the app server. Training itself needs no Python.
+mujoco==3.12.0
+numpy
+
+# Only tools/export_policy.py needs torch, to read and write rsl_rl checkpoints (.pt).
+# torch

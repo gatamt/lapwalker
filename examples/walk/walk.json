@@ -1,0 +1,97 @@
+{
+  "name": "walk",
+  "about": "Walk forward at a commanded speed while staying upright. Written for any legged robot in the supported model class: it only uses the robot's joints, its root body and its home pose.",
+  "model": "../robots/quadruped.xml",
+  "source": "task.h",
+  "policy_ticks": 5,
+  "episode_steps": 500,
+  "max_contacts": 48,
+
+  "params": {
+    "kp": 20.0,
+    "kd": 0.5,
+    "action_scale": 0.5,
+    "torque_limit": 3.0,
+    "speed_min": 0.0,
+    "speed_max": 0.5,
+    "tracking_sigma": 0.15,
+    "fall_tilt": 1.0,
+    "fall_height_fraction": 0.6,
+    "start_noise": 0.1
+  },
+
+  "memory": {
+    "floats": {"command": 1, "action": "NACT", "last_action": "NACT", "start_xy": 2, "torque_sq": 1}
+  },
+
+  "observations": {
+    "actor": [
+      {"name": "angular_velocity", "size": 3, "about": "the root body's angular velocity in its own frame, rad/s times 0.25"},
+      {"name": "gravity", "size": 3, "about": "the direction of gravity seen from the root body"},
+      {"name": "command", "size": 1, "about": "the commanded forward speed, m/s"},
+      {"name": "joint_pos", "size": "NJ", "about": "each hinge's angle minus its home angle, rad"},
+      {"name": "joint_vel", "size": "NJ", "about": "each hinge's speed, rad/s times 0.05"},
+      {"name": "last_action", "size": "NACT", "about": "the previous action, clamped to [-1, 1]"}
+    ],
+    "critic": [
+      {"name": "linear_velocity", "size": 3, "about": "the root body's velocity in its own frame, m/s"},
+      {"name": "height", "size": 1, "about": "the root body's height above the floor, m"},
+      {"name": "robot_values", "size": "NROBOT", "about": "this robot's randomized mass and friction factors"}
+    ]
+  },
+
+  "actions": [
+    {"name": "joint_targets", "size": "NJ", "about": "per hinge: target angle = home angle + action_scale * action, held by a PD controller"}
+  ],
+
+  "rewards": [
+    {"name": "track_speed", "weight": 1.5, "about": "exp(-(forward speed - command)^2 / sigma^2)"},
+    {"name": "sideways", "weight": -0.5, "about": "sideways speed squared"},
+    {"name": "bounce", "weight": -0.5, "about": "vertical speed squared"},
+    {"name": "turning", "weight": -0.1, "about": "turning rate about the vertical, squared"},
+    {"name": "tilt", "weight": -2.0, "about": "how far the root body leans, as the horizontal part of gravity squared"},
+    {"name": "torque", "weight": -0.0002, "about": "sum of squared joint torques"},
+    {"name": "action_rate", "weight": -0.01, "about": "sum of squared changes of the action"},
+    {"name": "alive", "weight": 0.1, "about": "1 for every step"},
+    {"name": "fall", "weight": -2.0, "about": "1 on the step the robot falls"}
+  ],
+
+  "metrics": [
+    {"name": "speed", "kind": "step", "unit": "m/s", "about": "forward speed"},
+    {"name": "speed_error", "kind": "step", "unit": "m/s", "about": "distance of the forward speed from the command"},
+    {"name": "tilt", "kind": "step", "unit": "deg", "about": "angle between the root body's z axis and the vertical"},
+    {"name": "height", "kind": "step", "unit": "m", "about": "height of the root body"},
+    {"name": "distance", "kind": "episode", "unit": "m", "about": "how far the robot got from where the episode started"},
+    {"name": "fell", "kind": "episode", "unit": "share", "about": "1 when the episode ended with a fall"}
+  ],
+
+  "randomize": {
+    "worlds": 1024,
+    "mass_scale": [0.85, 1.15],
+    "friction_scale": [0.6, 1.4]
+  },
+
+  "display": {
+    "target": "commanded velocity",
+    "actual": "velocity",
+    "good": "within 0.1 m/s of the command and upright"
+  },
+
+  "status": [
+    {"metric": "speed_error", "title": "Speed error", "goal": "below", "value": 0.1},
+    {"metric": "fell", "title": "Falls per episode", "goal": "below", "value": 0.05},
+    {"metric": "tilt", "title": "Tilt", "goal": "below", "value": 10}
+  ],
+
+  "training": {
+    "robots": 4096,
+    "steps": 24,
+    "iterations": 300,
+    "minibatches": 4,
+    "epochs": 5,
+    "hidden": [256, 128, 64],
+    "learning_rate": 0.001,
+    "entropy": 0.005,
+    "save_interval": 50
+  }
+}

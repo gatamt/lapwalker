@@ -1,0 +1,2 @@
+three.js r170 (npm package three@0.170.0, https://registry.npmjs.org/three/-/three-0.170.0.tgz, sha1 6087f97aab79e9e9312f9c89fcef6808642dfbb7)
+files: build/three.module.js, examples/jsm/controls/OrbitControls.js, LICENSE (MIT)

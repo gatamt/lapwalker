@@ -1,0 +1,92 @@
+<!-- A small six-legged robot built from primitive shapes: a box torso and six legs, each with a hip that swings
+     the leg forward and back and a joint that lifts it. Twelve hinges, so the policy has twelve outputs.
+     The feet are eight-vertex box meshes that collide with the floor and with each other. -->
+<mujoco model="hexapod">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.004" integrator="implicitfast" cone="elliptic" iterations="30" ls_iterations="12" tolerance="1e-6"/>
+
+  <asset>
+    <mesh name="torso_box" vertex="-.2 -.1 -.035  .2 -.1 -.035  .2 .1 -.035  -.2 .1 -.035
+                                   -.2 -.1  .035  .2 -.1  .035  .2 .1  .035  -.2 .1  .035"/>
+    <mesh name="foot_box" vertex="-.018 -.018 -.01  .018 -.018 -.01  .018 .018 -.01  -.018 .018 -.01
+                                  -.018 -.018  .01  .018 -.018  .01  .018 .018  .01  -.018 .018  .01"/>
+  </asset>
+
+  <default>
+    <!-- contype 0, conaffinity 1: touches the floor only. The feet (contype 2, conaffinity 3) also touch each other. -->
+    <geom contype="0" conaffinity="1" condim="3" friction="1 0.005 0.0001"/>
+    <joint type="hinge" armature="0.005" frictionloss="0.01"/>
+    <default class="swing"><joint axis="0 0 1" range="-0.6 0.6"/></default>
+    <default class="lift"><joint range="-0.9 0.9"/></default>
+    <default class="coxa"><geom type="cylinder" size="0.015" mass="0.08" rgba="0.74 0.76 0.80 1"/></default>
+    <default class="leg"><geom type="cylinder" size="0.012" mass="0.12" rgba="0.74 0.76 0.80 1"/></default>
+    <default class="foot"><geom type="mesh" mesh="foot_box" mass="0.03" contype="2" conaffinity="3" rgba="0.2 0.2 0.22 1"/></default>
+  </default>
+
+  <worldbody>
+    <light pos="0 0 3" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" contype="1" conaffinity="1" rgba="0.8 0.8 0.8 1"/>
+    <body name="torso" pos="0 0 0.2">
+      <freejoint/>
+      <geom name="torso" type="mesh" mesh="torso_box" mass="2.5" rgba="0.46 0.49 0.54 1"/>
+      <body name="lf_hip" pos="0.15 0.1 0">
+        <joint name="lf_swing" class="swing"/>
+        <geom class="coxa" fromto="0 0 0 0 0.05 0"/>
+        <body name="lf_leg" pos="0 0.05 0">
+          <joint name="lf_lift" class="lift" axis="1 0 0"/>
+          <geom class="leg" fromto="0 0 0 0 0.07 -0.11"/>
+          <geom name="lf_foot" class="foot" pos="0 0.075 -0.118"/>
+        </body>
+      </body>
+      <body name="lm_hip" pos="0.0 0.1 0">
+        <joint name="lm_swing" class="swing"/>
+        <geom class="coxa" fromto="0 0 0 0 0.05 0"/>
+        <body name="lm_leg" pos="0 0.05 0">
+          <joint name="lm_lift" class="lift" axis="1 0 0"/>
+          <geom class="leg" fromto="0 0 0 0 0.07 -0.11"/>
+          <geom name="lm_foot" class="foot" pos="0 0.075 -0.118"/>
+        </body>
+      </body>
+      <body name="lb_hip" pos="-0.15 0.1 0">
+        <joint name="lb_swing" class="swing"/>
+        <geom class="coxa" fromto="0 0 0 0 0.05 0"/>
+        <body name="lb_leg" pos="0 0.05 0">
+          <joint name="lb_lift" class="lift" axis="1 0 0"/>
+          <geom class="leg" fromto="0 0 0 0 0.07 -0.11"/>
+          <geom name="lb_foot" class="foot" pos="0 0.075 -0.118"/>
+        </body>
+      </body>
+      <body name="rf_hip" pos="0.15 -0.1 0">
+        <joint name="rf_swing" class="swing"/>
+        <geom class="coxa" fromto="0 0 0 0 -0.05 0"/>
+        <body name="rf_leg" pos="0 -0.05 0">
+          <joint name="rf_lift" class="lift" axis="-1 0 0"/>
+          <geom class="leg" fromto="0 0 0 0 -0.07 -0.11"/>
+          <geom name="rf_foot" class="foot" pos="0 -0.075 -0.118"/>
+        </body>
+      </body>
+      <body name="rm_hip" pos="0.0 -0.1 0">
+        <joint name="rm_swing" class="swing"/>
+        <geom class="coxa" fromto="0 0 0 0 -0.05 0"/>
+        <body name="rm_leg" pos="0 -0.05 0">
+          <joint name="rm_lift" class="lift" axis="-1 0 0"/>
+          <geom class="leg" fromto="0 0 0 0 -0.07 -0.11"/>
+          <geom name="rm_foot" class="foot" pos="0 -0.075 -0.118"/>
+        </body>
+      </body>
+      <body name="rb_hip" pos="-0.15 -0.1 0">
+        <joint name="rb_swing" class="swing"/>
+        <geom class="coxa" fromto="0 0 0 0 -0.05 0"/>
+        <body name="rb_leg" pos="0 -0.05 0">
+          <joint name="rb_lift" class="lift" axis="-1 0 0"/>
+          <geom class="leg" fromto="0 0 0 0 -0.07 -0.11"/>
+          <geom name="rb_foot" class="foot" pos="0 -0.075 -0.118"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <keyframe>
+    <key name="home" qpos="0 0 0.128 1 0 0 0  0 0  0 0  0 0  0 0  0 0  0 0"/>
+  </keyframe>
+</mujoco>

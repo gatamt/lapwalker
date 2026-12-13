@@ -1,0 +1,75 @@
+<!-- A small four-legged robot built from primitive shapes: a box torso and four legs with a hip and a knee each.
+     It only uses what the engine supports: one free root body, one hinge per body, cylinders and convex meshes,
+     one floor plane. Boxes are written as eight-vertex meshes because the engine collides cylinders and meshes. -->
+<mujoco model="quadruped">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.004" integrator="implicitfast" cone="elliptic" iterations="30" ls_iterations="12" tolerance="1e-6"/>
+
+  <asset>
+    <mesh name="torso_box" vertex="-.18 -.09 -.04  .18 -.09 -.04  .18 .09 -.04  -.18 .09 -.04
+                                   -.18 -.09  .04  .18 -.09  .04  .18 .09  .04  -.18 .09  .04"/>
+    <mesh name="foot_box" vertex="-.02 -.02 -.012  .02 -.02 -.012  .02 .02 -.012  -.02 .02 -.012
+                                  -.02 -.02  .012  .02 -.02  .012  .02 .02  .012  -.02 .02  .012"/>
+  </asset>
+
+  <default>
+    <!-- robot parts touch only the floor: contype 0 never starts a contact, conaffinity 1 accepts the floor's -->
+    <geom contype="0" conaffinity="1" condim="3" friction="1 0.005 0.0001"/>
+    <joint type="hinge" axis="0 1 0" armature="0.01" frictionloss="0.02"/>
+    <default class="hip"><joint range="-1.0 1.6"/></default>
+    <default class="knee"><joint range="-2.6 0"/></default>
+    <default class="thigh"><geom type="cylinder" fromto="0 0 0 0 0 -0.14" size="0.018" mass="0.25" rgba="0.74 0.76 0.80 1"/></default>
+    <default class="shin"><geom type="cylinder" fromto="0 0 0 0 0 -0.14" size="0.014" mass="0.15" rgba="0.74 0.76 0.80 1"/></default>
+    <default class="foot"><geom type="mesh" mesh="foot_box" pos="0 0 -0.15" mass="0.05" rgba="0.2 0.2 0.22 1"/></default>
+  </default>
+
+  <worldbody>
+    <light pos="0 0 3" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" contype="1" conaffinity="1" rgba="0.8 0.8 0.8 1"/>
+    <body name="torso" pos="0 0 0.3">
+      <freejoint/>
+      <geom name="torso" type="mesh" mesh="torso_box" mass="3" rgba="0.46 0.49 0.54 1"/>
+      <body name="fl_thigh" pos="0.15 0.11 0">
+        <joint name="fl_hip" class="hip"/>
+        <geom class="thigh"/>
+        <body name="fl_shin" pos="0 0 -0.14">
+          <joint name="fl_knee" class="knee"/>
+          <geom class="shin"/>
+          <geom name="fl_foot" class="foot"/>
+        </body>
+      </body>
+      <body name="fr_thigh" pos="0.15 -0.11 0">
+        <joint name="fr_hip" class="hip"/>
+        <geom class="thigh"/>
+        <body name="fr_shin" pos="0 0 -0.14">
+          <joint name="fr_knee" class="knee"/>
+          <geom class="shin"/>
+          <geom name="fr_foot" class="foot"/>
+        </body>
+      </body>
+      <body name="rl_thigh" pos="-0.15 0.11 0">
+        <joint name="rl_hip" class="hip"/>
+        <geom class="thigh"/>
+        <body name="rl_shin" pos="0 0 -0.14">
+          <joint name="rl_knee" class="knee"/>
+          <geom class="shin"/>
+          <geom name="rl_foot" class="foot"/>
+        </body>
+      </body>
+      <body name="rr_thigh" pos="-0.15 -0.11 0">
+        <joint name="rr_hip" class="hip"/>
+        <geom class="thigh"/>
+        <body name="rr_shin" pos="0 0 -0.14">
+          <joint name="rr_knee" class="knee"/>
+          <geom class="shin"/>
+          <geom name="rr_foot" class="foot"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <keyframe>
+    <!-- standing: thighs back, shins forward, the feet under the hips -->
+    <key name="home" qpos="0 0 0.27 1 0 0 0  0.5 -1.0  0.5 -1.0  0.5 -1.0  0.5 -1.0"/>
+  </keyframe>
+</mujoco>

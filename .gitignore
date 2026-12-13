@@ -1,0 +1,12 @@
+# Build output. It holds absolute paths of the machine it was built on.
+build/
+
+# Training runs and the app server's files
+runs/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+.DS_Store
