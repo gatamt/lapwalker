@@ -30,6 +30,13 @@ TRAINING_DEFAULTS = {
     "desired_kl": 0.01, "max_grad_norm": 1.0, "initial_std": 1.0, "std_min": 0.05, "std_max": 2.0,
     "save_interval": 50, "seed": 1,
 }
+# every key a task file may have: a misspelt key stops the build instead of being ignored
+TASK_KEYS = {"name", "about", "model", "source", "policy_ticks", "episode_steps", "max_contacts", "broken_speed",
+             "start_states", "params", "memory", "observations", "actions", "rewards", "metrics", "randomize",
+             "display", "status", "training"}
+PIECE_KEYS = {"name", "size", "about"}
+ENTRY_KEYS = {"rewards": {"name", "weight", "about"}, "metrics": {"name", "kind", "unit", "about"},
+              "status": {"metric", "title", "goal", "value"}}
 FRAMEWORK_FLOATS = ["ep_return"]
 FRAMEWORK_INTS = ["rng_key", "rng_counter", "episode_len"]
 
@@ -116,6 +123,35 @@ def check_names(entries, where: str) -> None:
         seen.add(key)
 
 
+def check_keys(task: dict) -> None:
+    """Stops at a key the build does not know, in the file and in its sections."""
+    def check(keys, known, where):
+        unknown = sorted(set(keys) - known)
+        if unknown:
+            raise TaskError(f"{where}: unknown key(s) {', '.join(unknown)}. Known: {', '.join(sorted(known))}")
+
+    check(set(task) - {"file"}, TASK_KEYS, task.get("file", "task.json"))
+    observations = task.get("observations", {})
+    if not isinstance(observations, dict):
+        raise TaskError("observations: expected {\"actor\": [...], \"critic\": [...]}")
+    check(observations, {"actor", "critic"}, "observations")
+    lists = [(f"observations.{part}", observations.get(part, []), PIECE_KEYS) for part in ("actor", "critic")]
+    lists += [("actions", task.get("actions", []), PIECE_KEYS)]
+    lists += [(name, task.get(name, []), known) for name, known in ENTRY_KEYS.items()]
+    for where, entries, known in lists:
+        for k, entry in enumerate(entries if isinstance(entries, list) else []):
+            if isinstance(entry, dict):
+                check(entry, known, f"{where}[{k}]")
+    check(task.get("display", {}), {"target", "actual", "good"}, "display")
+    check(task.get("memory", {}), {"floats", "ints"}, "memory")
+    metrics = {m.get("name") for m in task.get("metrics", [])}
+    for k, goal in enumerate(task.get("status", [])):
+        if goal.get("metric") not in metrics or goal.get("goal") not in ("below", "above") \
+                or not isinstance(goal.get("value"), (int, float)):
+            raise TaskError(f"status[{k}]: needs \"metric\", one of the task's metrics, a \"goal\" of \"below\" or "
+                            f"\"above\" and a numeric \"value\"")
+
+
 def real(value: float) -> str:
     return f"MJM_R({float(value)!r})"
 
@@ -125,6 +161,7 @@ def compile_task(task: dict, model_layout: dict) -> dict:
     for key in ("name", "model", "source", "policy_ticks", "episode_steps", "observations", "actions", "rewards"):
         if key not in task:
             raise TaskError(f"{task.get('file', 'task.json')}: \"{key}\" is missing")
+    check_keys(task)
     ms = model_layout["sizes"]
     sizes = {"NJ": ms["NJ"], "NQ": ms["NQ"], "NV": ms["NV"], "NBODY": ms["NBODY"]}
 

@@ -237,6 +237,8 @@ A task is two files. `task.json` declares everything the trainer, your C code an
 | `training` | PPO settings, see [Training](#training). |
 | `base` | Another task file to start from. Keys given here replace the base's, and `params` and `training` are merged key by key. |
 
+A key the build does not know stops it, in the file and in its sections, so a misspelt key cannot go unnoticed.
+
 Sizes can be numbers or short expressions of the model's sizes: `NJ` (hinges), `NQ`, `NV`, `NBODY`, `NROBOT` (the number of randomized values) and `NACT` (the size of the action). The walk task's `joint_pos` piece has the size `NJ`, which is why the same file fits a robot with 8 hinges and one with 12.
 
 Reward terms are written unweighted by your code. The framework multiplies each by its weight and adds them up. The walk task's `track_speed` term is `exp(-(v - command)^2 / sigma^2)`, a number between 0 and 1, and its weight of 1.5 makes it worth up to 1.5 per step.
