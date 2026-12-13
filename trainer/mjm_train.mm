@@ -270,9 +270,11 @@ struct Trainer {
   uint32_t noiseSeed = 1;
 };
 
-static void publishStd(Trainer &T) {  // the std the policy uses: the parameter, kept inside its range
-  for (int j = 0; j < NACT; j++)
-    floats(T.logstd)[j] = std::min(std::max(T.logstdParam[j], (float)log(T.set.stdMin)), (float)log(T.set.stdMax));
+static void publishStd(Trainer &T) {  // puts the parameter back into its range, and the policy uses it as it is
+  for (int j = 0; j < NACT; j++) {
+    T.logstdParam[j] = std::min(std::max(T.logstdParam[j], (float)log(T.set.stdMin)), (float)log(T.set.stdMax));
+    floats(T.logstd)[j] = T.logstdParam[j];
+  }
 }
 static void publishNormalisation(Trainer &T) {
   for (int i = 0; i < NCRITIC; i++) {
@@ -658,12 +660,12 @@ static StepStats applyGradients(Trainer &T) {
   StepStats stats = {sum[NACT], sum[NACT + 1], sum[NACT + 2], sum[NACT + 3]};
   if (stats.kl > 2.0 * set.desiredKl) T.lr = std::max(1e-5, T.lr / 1.5);
   else if (stats.kl < 0.5 * set.desiredKl && stats.kl > 0.0) T.lr = std::min(1e-2, T.lr * 1.5);
-  // the std: the entropy bonus pulls it up; outside its range the parameter has no slope (it is clamped)
+  // the std: the entropy bonus pulls it up. The parameter always gets its slope and publishStd puts it back
+  // into its range. Without a slope at the edge of the range it would stay there for good.
   float stdSlope[NACT];
   double actorSquares = squares(T.actor), criticSquares = squares(T.critic);
   for (int j = 0; j < NACT; j++) {
-    bool inside = T.logstdParam[j] >= (float)log(set.stdMin) && T.logstdParam[j] <= (float)log(set.stdMax);
-    stdSlope[j] = inside ? sum[j] - (float)set.entropyCoef : 0.0f;
+    stdSlope[j] = sum[j] - (float)set.entropyCoef;
     actorSquares += (double)stdSlope[j] * stdSlope[j];
   }
   float clipActor = (float)std::min(1.0, set.maxGradNorm / (sqrt(actorSquares) + 1e-6));
